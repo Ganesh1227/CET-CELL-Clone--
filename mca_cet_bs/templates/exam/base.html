@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}MCA CET Mock Test{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    
+    :root {
+      --bs-primary:       #1a73e8;
+      --bs-primary-rgb:   26,115,232;
+      --accent:           #ea4335;
+      --success-green:    #34a853;
+      --warning-amber:    #fbbc04;
+      --dark-navy:        #0d1b2a;
+      --mid-navy:         #1b2b3a;
+      --card-bg:          #ffffff;
+      --body-bg:          #f0f4f8;
+      --border-col:       #dee2e6;
+      --text-muted-col:   #6c757d;
+    }
+
+
+    body { font-family: 'Inter', sans-serif; background: var(--body-bg); color: #212529; }
+    h1, h2, h3, .brand-font { font-family: 'Poppins', sans-serif; }
+
+   
+    .navbar-main {
+      background: var(--dark-navy) !important;
+      border-bottom: 3px solid var(--bs-primary);
+      padding: 1rem 1rem;
+
+    }
+    .navbar-main .navbar-brand {
+      font-family: 'Poppins', sans-serif;
+      font-weight: 800;
+      font-size: 2.35rem;
+      letter-spacing: -.5px;
+      color: #fff !important;
+    }
+    .navbar-main .navbar-brand span { color: var(--warning-amber); }
+    .navbar-main .nav-link { color: rgba(255,255,255,.8) !important; font-weight: 500; }
+    .navbar-main .nav-link:hover { color: #fff !important; }
+    .navbar-main .nav-link.active { color: var(--warning-amber) !important; }
+
+    /* ── Cards ───────────────────────────────────────────────────────────── */
+    .card { border: 1px solid var(--border-col); border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+    .card-header { border-radius: 12px 12px 0 0 !important; }
+
+   
+    .btn-primary { background: var(--bs-primary); border-color: var(--bs-primary); }
+    .btn-primary:hover { background: #1557b0; border-color: #1557b0; }
+
+ 
+    .badge-subject {
+      font-size: .72rem; font-weight: 600; padding: .25em .65em;
+      border-radius: 20px; white-space: nowrap;
+    }
+    .text-primary-custom { color: var(--bs-primary) !important; }
+    footer { background: var(--dark-navy); color: rgba(255,255,255,.55); font-size: .85rem; }
+
+  
+    #pageSpinner {
+      position: fixed; inset: 0; background: rgba(255,255,255,.7);
+      z-index: 9999; display: flex; align-items: center; justify-content: center;
+    }
+  </style>
+
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-main sticky-top">
+  <div class="container-xl ">
+    <a class="navbar-brand" href="/"><span style="color:#e8e4e4"> Mock Tests MCA </a>
+
+    <button class="navbar-toggler border-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="navMenu">
+      <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+        <li class="nav-item"><a class="nav-link {% block nav_home %}{% endblock %}" href="/"><i class="bi bi-house-door me-1"></i>Tests</a></li>
+        <li class="nav-item" id="navProfile" style="display:none">
+          <a class="nav-link" href="/profile/"><i class="bi bi-person-circle me-1"></i>Profile</a>
+        </li>
+        <li class="nav-item" id="navAdmin" style="display:none">
+          <a class="nav-link" href="/custom-admin/"><i class="bi bi-shield-lock me-1"></i>Admin</a>
+        </li>
+      </ul>
+
+      <ul class="navbar-nav">
+        <li class="nav-item" id="navLoginBtn">
+          <button class="btn btn-sm btn-outline-light me-2" onclick="openAuthModal('login')">
+            <i class="bi bi-box-arrow-in-right me-1"></i>Login
+          </button>
+          <button class="btn btn-sm btn-warning fw-semibold" onclick="openAuthModal('register')">
+            <i class="bi bi-person-plus me-1"></i>Register
+          </button>
+        </li>
+        <li class="nav-item d-flex align-items-center gap-2" id="navUserInfo" style="display:none !important">
+          <span class="text-white-50 small">👋</span>
+          <span class="text-white fw-semibold small" id="navUserName"></span>
+          <button class="btn btn-sm btn-outline-danger ms-2" onclick="doLogout()">Logout</button>
+        </li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+{% if messages %}
+<div class="container-xl mt-2">
+  {% for msg in messages %}
+  <div class="alert alert-{{ msg.tags }} alert-dismissible fade show" role="alert">
+    {{ msg }} <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<main>{% block content %}{% endblock %}</main>
+
+<footer class="py-3 mt-5">
+  <div class="container-xl text-center">
+    <span>© 2026 MCA CET Mock Test Platform &nbsp;|&nbsp; BY DIMR Institute</span>
+  </div>
+</footer>
+
+<div class="modal fade" id="authModal" tabindex="-1" aria-labelledby="authModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg rounded-4">
+
+      <div class="modal-header border-0 pb-0">
+        <ul class="nav nav-pills" id="authTabs">
+          <li class="nav-item">
+            <button class="nav-link active px-4" id="loginTabBtn" onclick="switchAuthTab('login')">
+              <i class="bi bi-box-arrow-in-right me-1"></i>Login
+            </button>
+          </li>
+          <li class="nav-item">
+            <button class="nav-link px-4" id="registerTabBtn" onclick="switchAuthTab('register')">
+              <i class="bi bi-person-plus me-1"></i>Register
+            </button>
+          </li>
+        </ul>
+        <button type="button" class="btn-close ms-auto" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body pt-2">
+        <!-- Alert area -->
+        <div id="authAlert" class="alert d-none mb-3" role="alert"></div>
+
+        <!-- ── Login Form ─────────────────────────────────────────────── -->
+        <div id="loginPane">
+          <p class="text-muted small mb-3">Enter your registered email to continue.</p>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Email Address <span class="text-danger">*</span></label>
+            <input type="email" class="form-control form-control-lg" id="loginEmail" placeholder="you@email.com">
+          </div>
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Contact Number <span class="text-danger">*</span></label>
+            <input type="tel" class="form-control form-control-lg" id="loginContact" placeholder="10-digit mobile">
+          </div>
+          <div class="d-grid">
+            <button class="btn btn-primary btn-lg" onclick="doLogin()">
+              <i class="bi bi-box-arrow-in-right me-2"></i>Login
+            </button>
+          </div>
+          <p class="text-center small mt-3 text-muted">
+            New here? <a href="#" onclick="switchAuthTab('register')" class="fw-semibold">Create account</a>
+          </p>
+        </div>
+
+        <!-- ── Register Form ──────────────────────────────────────────── -->
+        <div id="registerPane" class="d-none">
+          <p class="text-muted small mb-3">Join thousands of MCA CET aspirants.</p>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Full Name <span class="text-danger">*</span></label>
+            <input type="text" class="form-control form-control-lg" id="regName" placeholder="Your full name">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Email Address <span class="text-danger">*</span></label>
+            <input type="email" class="form-control form-control-lg" id="regEmail" placeholder="you@email.com">
+          </div>
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Contact Number <span class="text-danger">*</span></label>
+            <input type="tel" class="form-control form-control-lg" id="regContact" placeholder="10-digit mobile (starts 6–9)">
+          </div>
+          <div class="d-grid">
+            <button class="btn btn-warning btn-lg fw-bold" onclick="doRegister()">
+              <i class="bi bi-person-check me-2"></i>Create Account
+            </button>
+          </div>
+          <p class="text-center small mt-3 text-muted">
+            Already registered? <a href="#" onclick="switchAuthTab('login')" class="fw-semibold">Login</a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bootstrap 5 JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+function getCookie(name) {
+  const v = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+  return v ? v.pop() : '';
+}
+function csrfFetch(url, opts = {}) {
+  opts.headers = { 'Content-Type': 'application/json',
+                   'X-CSRFToken': getCookie('csrftoken'), ...opts.headers };
+  return fetch(url, opts);
+}
+
+let _authModal = null;
+let _pendingTestId = null;
+
+function openAuthModal(tab = 'login') {
+  if (!_authModal) _authModal = new bootstrap.Modal(document.getElementById('authModal'));
+  clearAuthAlert();
+  switchAuthTab(tab);
+  _authModal.show();
+}
+
+function switchAuthTab(tab) {
+  const isLogin = tab === 'login';
+  document.getElementById('loginTabBtn').classList.toggle('active', isLogin);
+  document.getElementById('registerTabBtn').classList.toggle('active', !isLogin);
+  document.getElementById('loginPane').classList.toggle('d-none', !isLogin);
+  document.getElementById('registerPane').classList.toggle('d-none', isLogin);
+  clearAuthAlert();
+}
+
+function showAuthAlert(msg, type = 'danger') {
+  const el = document.getElementById('authAlert');
+  el.className = `alert alert-${type}`;
+  el.textContent = msg;
+}
+function clearAuthAlert() {
+  document.getElementById('authAlert').className = 'alert d-none';
+}
+
+async function doLogin() {
+  const email   = document.getElementById('loginEmail').value.trim();
+  const contact = document.getElementById('loginContact').value.trim();
+  if (!email) { showAuthAlert('Please enter your email address.'); return; }
+  const r = await csrfFetch('/auth/login/', {
+    method: 'POST', body: JSON.stringify({ email, contact_number: contact })
+  });
+  const d = await r.json();
+  if (d.success) {
+    _authModal.hide();
+    setUserNav(d.user);
+    showToast(d.message, 'success');
+    if (_pendingTestId) { window.location.href = '/test/' + _pendingTestId + '/'; _pendingTestId = null; }
+  } else {
+    showAuthAlert(d.error);
+  }
+}
+
+async function doRegister() {
+  const name    = document.getElementById('regName').value.trim();
+  const email   = document.getElementById('regEmail').value.trim();
+  const contact = document.getElementById('regContact').value.trim();
+  if (!name || !email || !contact) { showAuthAlert('All fields are required.'); return; }
+  const r = await csrfFetch('/auth/register/', {
+    method: 'POST', body: JSON.stringify({ name, email, contact_number: contact })
+  });
+  const d = await r.json();
+  if (d.success) {
+    _authModal.hide();
+    setUserNav(d.user);
+    showToast(d.message, 'success');
+    if (_pendingTestId) { window.location.href = '/test/' + _pendingTestId + '/'; _pendingTestId = null; }
+  } else {
+    showAuthAlert(d.error);
+  }
+}
+
+async function doLogout() {
+  await csrfFetch('/auth/logout/', { method: 'POST' });
+  window.location.href = '/';
+}
+
+function setUserNav(user, isStaff = false) {
+  document.getElementById('navLoginBtn').style.display    = 'none';
+  document.getElementById('navUserInfo').style.display    = 'flex';
+  document.getElementById('navProfile').style.display     = 'block';
+  document.getElementById('navUserName').textContent      = user.name;
+  if (isStaff) document.getElementById('navAdmin').style.display = 'block';
+}
+
+async function initNav() {
+  const r = await fetch('/auth/me/');
+  const d = await r.json();
+  if (d.authenticated) setUserNav(d.user, d.is_staff);
+}
+
+function showToast(msg, type = 'info') {
+  const map = { success: 'bg-success', danger: 'bg-danger', info: 'bg-primary', warning: 'bg-warning' };
+  const el = document.createElement('div');
+  el.className = `toast align-items-center text-white ${map[type] || 'bg-secondary'} border-0 position-fixed bottom-0 end-0 m-3`;
+  el.style.zIndex = 9999;
+  el.setAttribute('role', 'alert');
+  el.innerHTML = `<div class="d-flex"><div class="toast-body">${msg}</div>
+    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div>`;
+  document.body.appendChild(el);
+  new bootstrap.Toast(el, { delay: 3500 }).show();
+  el.addEventListener('hidden.bs.toast', () => el.remove());
+}
+
+initNav();
+</script>
+
+{% block extra_js %}{% endblock %}
+</body>
+</html>

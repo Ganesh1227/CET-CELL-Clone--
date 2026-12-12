@@ -1,0 +1,71 @@
+{# templates/exam/_navigator_content.html — included in exam.html sidebar & offcanvas #}
+
+<!-- Student info -->
+<div class="mb-3 p-3 bg-light rounded-3">
+  <div class="d-flex align-items-center gap-2">
+    <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold"
+         style="width:38px;height:38px;font-size:.95rem" id="navAvatar">?</div>
+    <div class="overflow-hidden">
+      <div class="fw-semibold text-truncate small" id="navStudentName">Loading…</div>
+      <div class="text-muted" style="font-size:.72rem" id="navStudentEmail"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// student name in navigator
+(async function() {
+  const r = await fetch('/auth/me/');
+  const d = await r.json();
+  if (d.authenticated && d.user) {
+    document.querySelectorAll('#navStudentName').forEach(e => e.textContent = d.user.name);
+    document.querySelectorAll('#navStudentEmail').forEach(e => e.textContent = d.user.email);
+    document.querySelectorAll('#navAvatar').forEach(e => e.textContent = d.user.name.charAt(0).toUpperCase());
+  }
+})();
+</script>
+
+<!-- Legend -->
+<div class="mb-3">
+  <div class="fw-semibold small text-uppercase text-muted mb-2">Legend</div>
+  <div class="row g-1">
+    <div class="col-6 d-flex align-items-center gap-2 small">
+      <div class="qnum answered" style="cursor:default;width:20px;height:20px;font-size:.6rem"></div> Answered
+    </div>
+    <div class="col-6 d-flex align-items-center gap-2 small">
+      <div class="qnum skipped" style="cursor:default;width:20px;height:20px;font-size:.6rem"></div> Skipped
+    </div>
+    <div class="col-6 d-flex align-items-center gap-2 small">
+      <div class="qnum review" style="cursor:default;width:20px;height:20px;font-size:.6rem"></div> Review
+    </div>
+    <div class="col-6 d-flex align-items-center gap-2 small">
+      <div class="qnum not-visited" style="cursor:default;width:20px;height:20px;font-size:.6rem"></div> Not Visited
+    </div>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="row g-2 mb-3 text-center">
+  <div class="col-4">
+    <div class="bg-success-subtle rounded-2 py-1">
+      <div class="fw-bold text-success stat-answered">0</div>
+      <div class="text-muted" style="font-size:.65rem">Answered</div>
+    </div>
+  </div>
+  <div class="col-4">
+    <div class="bg-danger-subtle rounded-2 py-1">
+      <div class="fw-bold text-danger stat-skipped">0</div>
+      <div class="text-muted" style="font-size:.65rem">Skipped</div>
+    </div>
+  </div>
+  <div class="col-4">
+    <div class="bg-warning-subtle rounded-2 py-1">
+      <div class="fw-bold text-warning stat-review">0</div>
+      <div class="text-muted" style="font-size:.65rem">Review</div>
+    </div>
+  </div>
+</div>
+
+<!-- Question  -->
+<div class="fw-semibold small text-uppercase text-muted mb-2">Questions</div>
+<div class="d-flex flex-wrap gap-1 qnum-grid" id="questionGrid"></div>

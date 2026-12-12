@@ -1,0 +1,206 @@
+{% extends 'exam/base.html' %}
+{% block title %}MCA CET Mock Test Platform — Dashboard{% endblock %}
+{% block nav_home %}active{% endblock %}
+
+{% block extra_head %}
+<style>
+.hero-section {
+  background: linear-gradient(135deg, #0d1b2a 0%, #1a3a5c 60%, #1a73e8 100%);
+  color: #fff;
+  padding: 4rem 0 5rem;
+  position: relative;
+  overflow: hidden;
+}
+.hero-section::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  pointer-events: none;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: .5rem;
+  background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2);
+  border-radius: 50px; padding: .35rem 1rem; font-size: .85rem;
+}
+.hero-stat { text-align: center; }
+.hero-stat .big { font-size: 2rem; font-weight: 700; }
+
+.test-card {
+  border-left: 4px solid #1a73e8 !important;
+  transition: transform .2s, box-shadow .2s;
+  cursor: pointer;
+}
+.test-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(26,115,232,.18) !important;
+  border-left-color: #ea4335 !important;
+}
+.test-card .test-number {
+  font-family: 'Poppins', sans-serif;
+  font-size: 2.5rem; font-weight: 800;
+  line-height: 1; color: #dee2e6;
+}
+
+.pill-math     { background: #dbeafe; color: #1d4ed8; }
+.pill-aptitude { background: #ede9fe; color: #6d28d9; }
+.pill-english  { background: #dcfce7; color: #15803d; }
+.pill-computer { background: #fef3c7; color: #b45309; }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- hero -->
+<section class="hero-section">
+  <div class="container-xl position-relative" style="z-index:1">
+    <div class="row align-items-center gy-4">
+      <div class="col-lg-7">
+        <div class="hero-badge mb-3">
+          <span class="badge bg-warning text-dark rounded-pill">Live</span>
+          10 Mock Tests Available
+        </div>
+        <h1 class="display-4 fw-bold mb-3">
+          MAH-MCA CET Online Test Series <span style="color:#fbbc04"></span><br>
+        </h1>
+        <p class="lead mb-4 text-white-75">
+          Practice with real exam pattern — 700+ questions across 4 subjects,<br>
+          90-minute timer and instant results.
+        </p>
+        <div class="d-flex flex-wrap gap-3">
+          <div class="hero-stat">
+            <div class="big">10</div><div class="small text-white-50">Mock Tests</div>
+          </div>
+          <div class="vr bg-white-50 mx-2"></div>
+          <div class="hero-stat">
+            <div class="big">100</div><div class="small text-white-50">Questions</div>
+          </div>
+          <div class="vr bg-white-50 mx-2"></div>
+          <div class="hero-stat">
+            <div class="big">90</div><div class="small text-white-50">Minutes</div>
+          </div>
+          <div class="vr bg-white-50 mx-2"></div>
+          <div class="hero-stat">
+            <div class="big">4</div><div class="small text-white-50">Subjects</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-5 d-none d-lg-block text-center">
+        <div class="p-4 rounded-4 bg-white bg-opacity-10 border border-white border-opacity-10">
+          <div class="row g-2 text-start">
+            <div class="col-6"><div class="p-3 rounded-3 bg-white bg-opacity-10"><div class="fw-bold">📐 Math</div><div class="small text-white-50">30 Questions</div></div></div>
+            <div class="col-6"><div class="p-3 rounded-3 bg-white bg-opacity-10"><div class="fw-bold">🧠 Aptitude</div><div class="small text-white-50">30 Questions</div></div></div>
+            <div class="col-6"><div class="p-3 rounded-3 bg-white bg-opacity-10"><div class="fw-bold">📝 English</div><div class="small text-white-50">20 Questions</div></div></div>
+            <div class="col-6"><div class="p-3 rounded-3 bg-white bg-opacity-10"><div class="fw-bold">💻 Computer</div><div class="small text-white-50">20 Questions</div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Features  -->
+<section class="bg-white border-bottom py-3">
+  <div class="container-xl">
+    <div class="row justify-content-center text-center g-3">
+      <div class="col-6 col-md-3"><i class="bi bi-clock-history text-primary me-1"></i><span class="small fw-semibold">90-min Real Timer</span></div>
+      <div class="col-6 col-md-3"><i class="bi bi-patch-check text-success me-1"></i><span class="small fw-semibold">Instant Results</span></div>
+      <div class="col-6 col-md-3"><i class="bi bi-bookmark text-warning me-1"></i><span class="small fw-semibold">Review Later</span></div>
+      <div class="col-6 col-md-3"><i class="bi bi-graph-up text-info me-1"></i><span class="small fw-semibold">Detailed Analysis</span></div>
+    </div>
+  </div>
+</section>
+
+
+<section class="container-xl py-5">
+  <div class="d-flex align-items-center justify-content-between mb-4">
+    <h2 class="mb-0 fw-bold"><i class="bi bi-list-task text-primary me-2"></i>Available Mock Tests</h2>
+    <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2" id="testCountBadge">Loading…</span>
+  </div>
+
+ 
+  <div id="testsLoading" class="text-center py-5">
+    <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading…</span></div>
+    <p class="text-muted mt-2">Fetching tests…</p>
+  </div>
+
+  <!-- Grid -->
+  <div class="row g-4" id="testsGrid"></div>
+
+  <!-- Empty -->
+  <div id="testsEmpty" class="text-center py-5 d-none">
+    <i class="bi bi-journal-x fs-1 text-muted"></i>
+    <p class="text-muted mt-2">No tests available. Check back soon!</p>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const SUBJECT_PILL = {
+  MATH:     ['pill-math',     '📐 Math'],
+  APTITUDE: ['pill-aptitude', '🧠 Aptitude'],
+  ENGLISH:  ['pill-english',  '📝 English'],
+  COMPUTER: ['pill-computer', '💻 Computer'],
+};
+
+async function loadTests() {
+  const r = await fetch('/api/tests/');
+  const d = await r.json();
+  const tests = d.tests || [];
+
+  document.getElementById('testsLoading').classList.add('d-none');
+  document.getElementById('testCountBadge').textContent = tests.length + ' Tests';
+
+  if (!tests.length) {
+    document.getElementById('testsEmpty').classList.remove('d-none');
+    return;
+  }
+
+  const grid = document.getElementById('testsGrid');
+  grid.innerHTML = tests.map((t, i) => {
+    const pills = (t.subjects || []).map(s => {
+      const [cls, label] = SUBJECT_PILL[s.subject_type] || ['bg-secondary-subtle text-secondary', s.name];
+      return `<span class="badge-subject ${cls}">${label} (${s.question_count})</span>`;
+    }).join(' ');
+
+    return `
+    <div class="col-md-6 col-xl-4">
+      <div class="card test-card h-100" onclick="handleTestClick(${t.id})">
+        <div class="card-body p-4">
+          <div class="d-flex align-items-start gap-3 mb-3">
+            <div class="test-number">${String(i + 1).padStart(2, '0')}</div>
+            <div class="flex-grow-1">
+              <span class="badge bg-primary-subtle text-primary mb-1">Mock Test</span>
+              <h5 class="fw-bold mb-0 lh-sm">${t.title}</h5>
+            </div>
+          </div>
+          ${t.description ? `<p class="text-muted small mb-3">${t.description}</p>` : ''}
+          <div class="d-flex flex-wrap gap-1 mb-3">${pills}</div>
+          <div class="d-flex justify-content-between align-items-center border-top pt-3 mt-auto">
+            <div class="d-flex gap-3 small text-muted">
+              <span><i class="bi bi-question-circle me-1"></i>${t.total_questions} Qs</span>
+              <span><i class="bi bi-clock me-1"></i>${t.duration_minutes} min</span>
+            </div>
+            <button class="btn btn-warning btn-sm fw-bold px-3">
+              Start <i class="bi bi-arrow-right ms-1"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function handleTestClick(testId) {
+  const r = await fetch('/auth/me/');
+  const d = await r.json();
+  if (d.authenticated) {
+    window.location.href = '/test/' + testId + '/';
+  } else {
+    _pendingTestId = testId;
+    openAuthModal('register');
+  }
+}
+
+loadTests();
+</script>
+{% endblock %}

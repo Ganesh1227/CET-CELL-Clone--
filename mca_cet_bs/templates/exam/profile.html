@@ -1,0 +1,392 @@
+{% extends 'exam/base.html' %}
+{% block title %}My Profile — MCA CET{% endblock %}
+
+{% block extra_head %}
+<style>
+.profile-avatar {
+  width: 80px; height: 80px; border-radius: 50%;
+  background: linear-gradient(135deg, #1a73e8, #0d47a1);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 2rem; font-weight: 700; color: #fff;
+  flex-shrink: 0;
+}
+.stat-box {
+  border-radius: 12px; padding: 1.2rem;
+  text-align: center;
+}
+.stat-box .big { font-size: 2rem; font-weight: 700; font-family: 'Poppins', sans-serif; }
+.result-row {
+  border-radius: 10px; border: 1px solid #dee2e6;
+  padding: 1rem 1.2rem; background: #fff;
+  transition: box-shadow .2s;
+}
+.result-row:hover { box-shadow: 0 4px 16px rgba(0,0,0,.08); }
+.grade-badge {
+  width: 42px; height: 42px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 1rem; flex-shrink: 0;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-xl py-5">
+
+  <div id="authGuard" class="text-center py-5 d-none">
+    <i class="bi bi-lock-fill fs-1 text-muted"></i>
+    <h4 class="mt-3">Please log in to view your profile</h4>
+    <button class="btn btn-primary mt-2" onclick="openAuthModal('login')">Login</button>
+  </div>
+
+  <div id="profileLoading" class="text-center py-5">
+    <div class="spinner-border text-primary"></div>
+    <p class="text-muted mt-2">Loading profile…</p>
+  </div>
+
+  <div id="profileContent" class="d-none">
+
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-body p-4">
+        <div class="d-flex align-items-center gap-4 flex-wrap">
+          <div class="profile-avatar" id="profileAvatar">?</div>
+          <div class="flex-grow-1">
+            <h3 class="fw-bold mb-1" id="profileName">—</h3>
+            <div class="d-flex flex-wrap gap-3 text-muted small">
+              <span><i class="bi bi-envelope me-1"></i><span id="profileEmail">—</span></span>
+              <span><i class="bi bi-phone me-1"></i><span id="profileContact">—</span></span>
+            </div>
+          </div>
+          <a href="/" class="btn btn-primary">
+            <i class="bi bi-plus-circle me-1"></i>New Test
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-3">
+        <div class="stat-box bg-primary-subtle">
+          <div class="big text-primary" id="statTests">0</div>
+          <div class="text-muted small">Tests Taken</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-box bg-success-subtle">
+          <div class="big text-success" id="statAttempted">0</div>
+          <div class="text-muted small">Qs Attempted</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-box bg-danger-subtle">
+          <div class="big text-danger" id="statSkipped">0</div>
+          <div class="text-muted small">Qs Skipped</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-box bg-warning-subtle">
+          <div class="big text-warning" id="statAvg">0%</div>
+          <div class="text-muted small">Avg Score</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Test history -->
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white border-bottom py-3">
+        <h5 class="mb-0 fw-bold"><i class="bi bi-clock-history text-primary me-2"></i>Test History</h5>
+      </div>
+      <div class="card-body p-4">
+        <div id="resultsList">
+          <div class="text-center py-4 text-muted">
+            <i class="bi bi-journal-x fs-2"></i>
+            <p class="mt-2">No tests taken yet. <a href="/">Start your first test →</a></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- <script>
+async function loadProfile() {
+  const meR = await fetch('/auth/me/');
+  const me  = await meR.json();
+
+  document.getElementById('profileLoading').classList.add('d-none');
+
+  if (!me.authenticated) {
+    document.getElementById('authGuard').classList.remove('d-none');
+    return;
+  }
+  // show answer
+  
+  document.addEventListener('click', function(e) {
+  if (e.target.classList.contains('show-answers-btn')) {
+    const resultId = e.target.getAttribute('data-id');
+    console.log("Clicked result ID:", resultId); // DEBUG
+    fetchAnswers(resultId);
+  }
+});
+  async function fetchAnswers(resultId) {
+  try {
+    const res = await fetch(`/api/results/${resultId}/answers/`);
+    const data = await res.json();
+
+    console.log(data);
+
+    displayAnswers(data);
+  } catch (error) {
+    console.error("Error fetching answers:", error);
+  }
+}
+};
+//display answers
+function displayAnswers(resultId, data) {
+  const container = document.getElementById(`answersContainer-${resultId}`);
+
+  if (!container) {
+    console.error("Container not found!");
+    return;
+  }
+
+  container.innerHTML = data.questions.map((q, index) => {
+    return `
+      <div class="card mb-3 p-3">
+        <h6>Q${index + 1}. ${q.question}</h6>
+        
+        ${q.options.map(opt => {
+          let style = "";
+
+          if (opt.is_correct) style = "text-success fw-bold";
+          if (opt.id == q.selected_option_id && !opt.is_correct) style = "text-danger";
+
+          return `
+            <div class="${style}">
+              ${opt.text}
+              ${opt.is_correct ? '✔' : ''}
+              ${opt.id == q.selected_option_id ? ' (Your Answer)' : ''}
+            </div>
+          `;
+        }).join('')}
+
+      </div>
+    `;
+  }).join('');
+};
+  const u = me.user;
+  document.getElementById('profileAvatar').textContent  = u.name.charAt(0).toUpperCase();
+  document.getElementById('profileName').textContent    = u.name;
+  document.getElementById('profileEmail').textContent   = u.email;
+  document.getElementById('profileContact').textContent = u.contact_number || '—';
+  document.getElementById('profileContent').classList.remove('d-none');
+
+  // Load results
+  const rR = await fetch('/api/results/');
+  const rD = await rR.json();
+  const results = rD.results || [];
+
+  const totalAttempted = results.reduce((a, r) => a + r.attempted_questions, 0);
+  const totalSkipped   = results.reduce((a, r) => a + r.skipped_questions,   0);
+  const avgPct = results.length
+    ? Math.round(results.reduce((a, r) => a + r.percentage, 0) / results.length)
+    : 0;
+
+  document.getElementById('statTests').textContent    = results.length;
+  document.getElementById('statAttempted').textContent = totalAttempted;
+  document.getElementById('statSkipped').textContent  = totalSkipped;
+  document.getElementById('statAvg').textContent      = avgPct + '%';
+
+  if (!results.length) return;
+
+  const gradeColor = { A:'success', B:'primary', C:'info', D:'warning', F:'danger' };
+
+  document.getElementById('resultsList').innerHTML = results.map(r => {
+    const gc  = gradeColor[r.grade] || 'secondary';
+    const pct = r.percentage;
+    const barColor = pct >= 60 ? 'bg-success' : pct >= 40 ? 'bg-warning' : 'bg-danger';
+
+    return `
+    <div class="result-row mb-3">
+      <div class="d-flex align-items-start gap-3">
+        <div class="grade-badge bg-${gc}-subtle text-${gc} border border-${gc}">${r.grade}</div>
+        <div class="flex-grow-1">
+          <div class="d-flex justify-content-between align-items-start flex-wrap gap-1">
+            <div>
+              <div class="fw-semibold">${r.test_title}</div>
+              <div class="text-muted small">${r.started_at} &nbsp;·&nbsp; Time: ${r.time_taken}</div>
+            
+            </div>
+            <div class="text-end">
+              <div class="fw-bold fs-5 text-${gc}">${pct}%</div>
+              <div class="text-muted small">${r.score}/${r.max_score} marks</div>
+                <button class="btn btn-sm btn-outline-primary show-answers-btn" data-id="${r.id}"> Show Answers</button>
+            </div>
+          </div>
+          <div class="progress progress-thin mt-2" style="height:5px">
+            <div class="progress-bar ${barColor}" style="width:${pct}%"></div>
+          </div>
+          <div class="d-flex flex-wrap gap-3 mt-2 small text-muted">
+            <span class="text-success"><i class="bi bi-check-circle me-1"></i>Correct: <strong>${r.correct_answers}</strong></span>
+            <span class="text-danger"><i class="bi bi-x-circle me-1"></i>Wrong: <strong>${r.wrong_answers}</strong></span>
+            <span><i class="bi bi-dash-circle me-1"></i>Skipped: <strong>${r.skipped_questions}</strong></span>
+            <span class="ms-auto">
+              <span class="badge ${r.status === 'TIMED_OUT' ? 'bg-danger-subtle text-danger' : 'bg-success-subtle text-success'}">
+                ${r.status === 'TIMED_OUT' ? '⏰ Timed Out' : '✅ Submitted'}
+              </span>
+            </span>
+          </div>
+          <div id="answersContainer-${r.id}" class="mt-4"></div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+
+loadProfile();
+</script> -->
+<script>
+
+
+document.addEventListener('click', function(e) {
+  if (e.target.classList.contains('show-answers-btn')) {
+    const resultId = e.target.getAttribute('data-id');
+    fetchAnswers(resultId);
+  }
+});
+
+
+async function fetchAnswers(resultId) {
+  try {
+    const res = await fetch(`/api/results/${resultId}/answers/`);
+    const data = await res.json();
+
+    console.log(data);
+
+    displayAnswers(resultId, data); 
+  } catch (error) {
+    console.error("Error fetching answers:", error);
+  }
+}
+
+
+function displayAnswers(resultId, data) {
+  const container = document.getElementById(`answersContainer-${resultId}`);
+
+  if (!container) {
+    console.error("Container not found!");
+    return;
+  }
+
+  container.innerHTML = data.questions.map((q, index) => {
+    return `
+      <div class="card mb-3 p-3">
+        <h6>Q${index + 1}. ${q.question}</h6>
+        
+        ${q.options.map(opt => {
+          let style = "";
+
+          if (opt.is_correct) style = "text-success fw-bold";
+          if (opt.id == q.selected_option_id && !opt.is_correct) style = "text-danger";
+
+          return `
+            <div class="${style}">
+              ${opt.text}
+              ${opt.is_correct ? '✔' : ''}
+              ${opt.id == q.selected_option_id ? ' (Your Answer)' : ''}
+            </div>
+          `;
+        }).join('')}
+
+      </div>
+    `;
+  }).join('');
+}
+
+async function loadProfile() {
+  const meR = await fetch('/auth/me/');
+  const me  = await meR.json();
+
+  document.getElementById('profileLoading').classList.add('d-none');
+
+  if (!me.authenticated) {
+    document.getElementById('authGuard').classList.remove('d-none');
+    return;
+  }
+
+
+  const u = me.user;
+  document.getElementById('profileAvatar').textContent  = u.name.charAt(0).toUpperCase();
+  document.getElementById('profileName').textContent    = u.name;
+  document.getElementById('profileEmail').textContent   = u.email;
+  document.getElementById('profileContact').textContent = u.contact_number || '—';
+  document.getElementById('profileContent').classList.remove('d-none');
+
+  const rR = await fetch('/api/results/');
+  const rD = await rR.json();
+  const results = rD.results || [];
+
+  const totalAttempted = results.reduce((a, r) => a + r.attempted_questions, 0);
+  const totalSkipped   = results.reduce((a, r) => a + r.skipped_questions,   0);
+  const avgPct = results.length
+    ? Math.round(results.reduce((a, r) => a + r.percentage, 0) / results.length)
+    : 0;
+
+  document.getElementById('statTests').textContent    = results.length;
+  document.getElementById('statAttempted').textContent = totalAttempted;
+  document.getElementById('statSkipped').textContent  = totalSkipped;
+  document.getElementById('statAvg').textContent      = avgPct + '%';
+
+  if (!results.length) return;
+
+  const gradeColor = { A:'success', B:'primary', C:'info', D:'warning', F:'danger' };
+
+  document.getElementById('resultsList').innerHTML = results.map(r => {
+    const gc  = gradeColor[r.grade] || 'secondary';
+    const pct = r.percentage;
+    const barColor = pct >= 60 ? 'bg-success' : pct >= 40 ? 'bg-warning' : 'bg-danger';
+
+    return `
+    <div class="result-row mb-3">
+      <div class="d-flex align-items-start gap-3">
+        <div class="grade-badge bg-${gc}-subtle text-${gc} border border-${gc}">${r.grade}</div>
+        <div class="flex-grow-1">
+          <div class="d-flex justify-content-between align-items-start flex-wrap gap-1">
+            <div>
+              <div class="fw-semibold">${r.test_title}</div>
+              <div class="text-muted small">${r.started_at} · Time: ${r.time_taken}</div>
+            </div>
+            <div class="text-end">
+              <div class="fw-bold fs-5 text-${gc}">${pct}%</div>
+              <div class="text-muted small">${r.score}/${r.max_score} marks</div>
+              <button class="btn btn-sm btn-outline-primary show-answers-btn" data-id="${r.id}">
+                Show Answers
+              </button>
+            </div>
+          </div>
+
+          <div class="progress mt-2" style="height:5px">
+            <div class="progress-bar ${barColor}" style="width:${pct}%"></div>
+          </div>
+
+          <div class="d-flex flex-wrap gap-3 mt-2 small text-muted">
+            <span class="text-success">Correct: <strong>${r.correct_answers}</strong></span>
+            <span class="text-danger">Wrong: <strong>${r.wrong_answers}</strong></span>
+            <span>Skipped: <strong>${r.skipped_questions}</strong></span>
+          </div>
+
+          <!-- ✅ UNIQUE CONTAINER -->
+          <div id="answersContainer-${r.id}" class="mt-3"></div>
+
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+loadProfile();
+
+</script>
+{% endblock %}

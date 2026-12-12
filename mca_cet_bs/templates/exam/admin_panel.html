@@ -1,0 +1,553 @@
+{% extends 'exam/base.html' %}
+{% block title %}Admin Panel — MCA CET{% endblock %}
+
+{% block extra_head %}
+<style>
+.sidebar-admin {
+  background: #0d1b2a;
+  min-height: calc(100vh - 56px);
+  width: 220px; flex-shrink: 0;
+}
+.sidebar-admin .nav-link {
+  color: rgba(255,255,255,.65); border-radius: 8px;
+  padding: .55rem .85rem; font-weight: 500;
+  transition: all .2s;
+}
+.sidebar-admin .nav-link:hover,
+.sidebar-admin .nav-link.active {
+  background: rgba(26,115,232,.25); color: #fff;
+}
+.sidebar-admin .nav-link i { width: 20px; }
+.admin-content { flex: 1; min-width: 0; }
+.stat-card-admin {
+  border-radius: 12px; padding: 1.2rem;
+  border-left: 4px solid;
+}
+.table th { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; }
+.opt-row { display: flex; gap: .5rem; align-items: center; }
+.correct-toggle {
+  width: 32px; height: 32px; border-radius: 50%; border: 2px solid #ced4da;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: all .2s; flex-shrink: 0; font-size: .8rem;
+}
+.correct-toggle.marked { background: #198754; border-color: #198754; color: #fff; }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Auth guard -->
+<div id="adminGuard" class="text-center py-5 d-none">
+  <i class="bi bi-shield-x fs-1 text-danger"></i>
+  <h4 class="mt-3 fw-bold">Admin Access Required</h4>
+  <p class="text-muted">You need staff privileges to view this page.</p>
+  <a href="/" class="btn btn-primary">Go to Dashboard</a>
+</div>
+
+<div id="adminLayout" class="d-flex d-none" style="min-height:calc(100vh - 56px)">
+
+  <!-- ── Sidebar ──────────────────────────────────────────────────────────── -->
+  <div class="sidebar-admin p-3 d-none d-md-flex flex-column gap-1">
+    <div class="text-white-50 small text-uppercase fw-bold mb-2 px-2">Menu</div>
+    <a class="nav-link active" href="#" onclick="showPanel('tests')" id="menuTests">
+      <i class="bi bi-journal-text me-2"></i>Tests
+    </a>
+    <a class="nav-link" href="#" onclick="showPanel('questions')" id="menuQuestions">
+      <i class="bi bi-question-circle me-2"></i>Questions
+    </a>
+    <hr class="border-secondary my-2">
+    <a class="nav-link" href="/"><i class="bi bi-house me-2"></i>Dashboard</a>
+    <a class="nav-link" href="/profile/"><i class="bi bi-person me-2"></i>Profile</a>
+  </div>
+
+  <!-- ── Main content ─────────────────────────────────────────────────────── -->
+  <div class="admin-content p-4">
+
+    <!-- Mobile tab switcher -->
+    <div class="d-flex d-md-none gap-2 mb-4">
+      <button class="btn btn-primary flex-fill" onclick="showPanel('tests')">
+        <i class="bi bi-journal-text me-1"></i>Tests
+      </button>
+      <button class="btn btn-outline-primary flex-fill" onclick="showPanel('questions')">
+        <i class="bi bi-question-circle me-1"></i>Questions
+      </button>
+    </div>
+
+    <!-- ── Stats ────────────────────────────────────────────────────────── -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-lg-3">
+        <div class="stat-card-admin bg-primary-subtle border-primary">
+          <div class="fs-3 fw-bold text-primary" id="sTests">—</div>
+          <div class="small text-muted">Total Tests</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="stat-card-admin bg-success-subtle border-success">
+          <div class="fs-3 fw-bold text-success" id="sStudents">—</div>
+          <div class="small text-muted">Students</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="stat-card-admin bg-warning-subtle border-warning">
+          <div class="fs-3 fw-bold text-warning" id="sAttempts">—</div>
+          <div class="small text-muted">Attempts</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="stat-card-admin bg-info-subtle border-info">
+          <div class="fs-3 fw-bold text-info" id="sQuestions">—</div>
+          <div class="small text-muted">Questions</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════════════════════════
+         PANEL: TESTS
+    ════════════════════════════════════════════════════════════════════ -->
+    <div id="panelTests">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="fw-bold mb-0"><i class="bi bi-journal-text text-primary me-2"></i>Mock Tests</h4>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createTestModal">
+          <i class="bi bi-plus-lg me-1"></i>New Test
+        </button>
+      </div>
+
+      <div id="testsTableWrap">
+        <div class="text-center py-4"><div class="spinner-border text-primary"></div></div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════════════════════════
+         PANEL: QUESTIONS
+    ════════════════════════════════════════════════════════════════════ -->
+    <div id="panelQuestions" class="d-none">
+      <h4 class="fw-bold mb-3"><i class="bi bi-question-circle text-primary me-2"></i>Manage Questions</h4>
+
+      <div class="row g-3 mb-4">
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Select Test</label>
+          <select class="form-select" id="qSelectTest" onchange="loadSubjectsDropdown()">
+            <option value="">— Choose Test —</option>
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Select Subject</label>
+          <select class="form-select" id="qSelectSubject" onchange="loadQuestionsTable()">
+            <option value="">— Choose Subject —</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="questionsTableWrap"></div>
+    </div>
+
+  </div><!-- /admin-content -->
+</div><!-- /adminLayout -->
+
+
+<!-- ════════════════════════════════════════════════════════════════════════
+     MODALS
+════════════════════════════════════════════════════════════════════════ -->
+
+<!-- Create Test -->
+<div class="modal fade" id="createTestModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow rounded-4">
+      <div class="modal-header border-0">
+        <h5 class="modal-title fw-bold">Create New Test</h5>
+        <button class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="createTestAlert" class="alert alert-danger d-none"></div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Test Title <span class="text-danger">*</span></label>
+          <input type="text" class="form-control" id="newTestTitle" placeholder="e.g. MCA CET Mock Test 05">
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Description</label>
+          <textarea class="form-control" id="newTestDesc" rows="2" placeholder="Optional…"></textarea>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Duration (minutes)</label>
+          <input type="number" class="form-control" id="newTestDuration" value="90" min="10" max="180">
+        </div>
+        <div class="alert alert-info small py-2">
+          <i class="bi bi-info-circle me-1"></i>
+          4 default subjects (Math 30, Aptitude 30, English 20, Computer 20) will be auto-created.
+        </div>
+      </div>
+      <div class="modal-footer border-0">
+        <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-primary fw-semibold" onclick="doCreateTest()">
+          <i class="bi bi-plus-lg me-1"></i>Create Test
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Question -->
+<div class="modal fade" id="addQuestionModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content border-0 shadow rounded-4">
+      <div class="modal-header border-0">
+        <h5 class="modal-title fw-bold">Add Question</h5>
+        <button class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="addQAlert" class="alert alert-danger d-none"></div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Question Text <span class="text-danger">*</span></label>
+          <textarea class="form-control" id="qText" rows="3" placeholder="Enter the question…"></textarea>
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Marks</label>
+            <input type="number" class="form-control" id="qMarks" value="1" min="1">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Negative Marks</label>
+            <input type="number" class="form-control" id="qNegMarks" value="0" min="0" step="0.25">
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">
+            Options <span class="text-danger">*</span>
+            <small class="text-muted fw-normal ms-1">(click ✓ to mark correct answer)</small>
+          </label>
+          <div id="optionsInputArea" class="d-flex flex-column gap-2"></div>
+          <button type="button" class="btn btn-sm btn-outline-primary mt-2" onclick="addOptionRow()">
+            <i class="bi bi-plus me-1"></i>Add Option
+          </button>
+        </div>
+        <div class="mb-2">
+          <label class="form-label fw-semibold">Explanation <span class="text-muted fw-normal">(optional)</span></label>
+          <textarea class="form-control" id="qExplanation" rows="2" placeholder="Explain the correct answer…"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer border-0">
+        <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-success fw-semibold" onclick="doAddQuestion()">
+          <i class="bi bi-check-lg me-1"></i>Save Question
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/* ═══════════════════════════════════════════════════════════════════════════
+   Admin Panel JS
+═══════════════════════════════════════════════════════════════════════════ */
+let allTests        = [];
+let currentSubjId   = null;
+let correctOptIdx   = 0;
+let optRowCount     = 0;
+
+/* ── Init ────────────────────────────────────────────────────────────────── */
+async function initAdmin() {
+  const r = await fetch('/auth/me/');
+  const d = await r.json();
+  if (!d.authenticated || !d.is_staff) {
+    document.getElementById('adminGuard').classList.remove('d-none');
+    return;
+  }
+  document.getElementById('adminLayout').classList.remove('d-none');
+  loadStats();
+  loadTests();
+}
+
+async function loadStats() {
+  const r = await fetch('/api/cadmin/stats/');
+  const d = await r.json();
+  document.getElementById('sTests').textContent     = d.total_tests;
+  document.getElementById('sStudents').textContent  = d.total_students;
+  document.getElementById('sAttempts').textContent  = d.total_attempts;
+  document.getElementById('sQuestions').textContent = d.total_questions;
+}
+
+/* ── Panel switcher ──────────────────────────────────────────────────────── */
+function showPanel(name) {
+  document.getElementById('panelTests').classList.toggle('d-none',     name !== 'tests');
+  document.getElementById('panelQuestions').classList.toggle('d-none', name !== 'questions');
+  ['Tests','Questions'].forEach(p => {
+    document.getElementById('menu' + p)?.classList.toggle('active', p.toLowerCase() === name);
+  });
+}
+
+/* ── Tests table ─────────────────────────────────────────────────────────── */
+async function loadTests() {
+  const r = await fetch('/api/cadmin/tests/');
+  const d = await r.json();
+  allTests = d.tests || [];
+  renderTestsTable();
+  populateTestDropdown();
+}
+
+function renderTestsTable() {
+  const wrap = document.getElementById('testsTableWrap');
+  if (!allTests.length) {
+    wrap.innerHTML = `<div class="text-center py-4 text-muted">
+      <i class="bi bi-journal-x fs-2"></i><p class="mt-2">No tests yet.</p></div>`;
+    return;
+  }
+
+  wrap.innerHTML = `
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead class="table-dark">
+        <tr>
+          <th>#</th><th>Title</th><th>Subjects</th>
+          <th class="text-center">Questions</th>
+          <th class="text-center">Duration</th>
+          <th class="text-center">Attempts</th>
+          <th class="text-center">Status</th>
+          <th class="text-center">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${allTests.map((t, i) => `
+        <tr>
+          <td class="fw-bold text-muted">${String(i+1).padStart(2,'0')}</td>
+          <td>
+            <div class="fw-semibold">${t.title}</div>
+            ${t.description ? `<div class="small text-muted">${t.description.substring(0,60)}…</div>` : ''}
+          </td>
+          <td>
+            ${(t.subjects||[]).map(s =>
+              `<span class="badge bg-secondary-subtle text-secondary me-1">${s.name}</span>`
+            ).join('')}
+          </td>
+          <td class="text-center fw-semibold">${t.total_questions}</td>
+          <td class="text-center">${t.duration_minutes}m</td>
+          <td class="text-center">${t.result_count}</td>
+          <td class="text-center">
+            <div class="form-check form-switch d-flex justify-content-center mb-0">
+              <input class="form-check-input" type="checkbox" ${t.is_active?'checked':''}
+                     onchange="toggleTestActive(${t.id}, this.checked)">
+            </div>
+          </td>
+          <td class="text-center">
+            <button class="btn btn-sm btn-outline-danger" onclick="deleteTest(${t.id}, '${t.title.replace(/'/g,"\\'")}')">
+              <i class="bi bi-trash"></i>
+            </button>
+          </td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+  </div>`;
+}
+
+async function doCreateTest() {
+  const title    = document.getElementById('newTestTitle').value.trim();
+  const desc     = document.getElementById('newTestDesc').value.trim();
+  const duration = parseInt(document.getElementById('newTestDuration').value)||90;
+  const alert_el = document.getElementById('createTestAlert');
+  alert_el.classList.add('d-none');
+  if (!title) { alert_el.textContent='Title is required'; alert_el.classList.remove('d-none'); return; }
+
+  const r = await csrfFetch('/api/cadmin/tests/', {
+    method:'POST', body:JSON.stringify({title, description:desc, duration_minutes:duration})
+  });
+  const d = await r.json();
+  if (d.success) {
+    bootstrap.Modal.getInstance(document.getElementById('createTestModal')).hide();
+    document.getElementById('newTestTitle').value = '';
+    document.getElementById('newTestDesc').value  = '';
+    await loadTests(); await loadStats();
+    showToast('Test created successfully!', 'success');
+  } else {
+    alert_el.textContent = d.error||'Failed'; alert_el.classList.remove('d-none');
+  }
+}
+
+async function deleteTest(id, title) {
+  if (!confirm(`Delete "${title}"?\nThis removes all questions and results for this test.`)) return;
+  await csrfFetch('/api/cadmin/tests/'+id+'/', { method:'DELETE' });
+  await loadTests(); await loadStats();
+  showToast('Test deleted.', 'danger');
+}
+
+async function toggleTestActive(id, active) {
+  await csrfFetch('/api/cadmin/tests/'+id+'/', {
+    method:'PATCH', body:JSON.stringify({is_active:active})
+  });
+  await loadTests();
+}
+
+/* ── Questions panel ─────────────────────────────────────────────────────── */
+function populateTestDropdown() {
+  const sel = document.getElementById('qSelectTest');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">— Choose Test —</option>';
+  allTests.forEach(t => {
+    sel.innerHTML += `<option value="${t.id}" ${t.id==cur?'selected':''}>${t.title}</option>`;
+  });
+}
+
+async function loadSubjectsDropdown() {
+  const testId = document.getElementById('qSelectTest').value;
+  const sel    = document.getElementById('qSelectSubject');
+  sel.innerHTML = '<option value="">— Choose Subject —</option>';
+  document.getElementById('questionsTableWrap').innerHTML = '';
+  if (!testId) return;
+  const test = allTests.find(t=>t.id==testId);
+  if (test && test.subjects) {
+    test.subjects.forEach(s => {
+      sel.innerHTML += `<option value="${s.id}">${s.name} (limit: ${s.limit})</option>`;
+    });
+  }
+}
+
+async function loadQuestionsTable() {
+  const subjectId = document.getElementById('qSelectSubject').value;
+  if (!subjectId) { document.getElementById('questionsTableWrap').innerHTML=''; return; }
+  currentSubjId = subjectId;
+
+  const r = await fetch('/api/cadmin/subjects/'+subjectId+'/questions/');
+  const d = await r.json();
+  renderQuestionsTable(d.questions||[], d.subject);
+}
+
+function renderQuestionsTable(questions, subject) {
+  const wrap = document.getElementById('questionsTableWrap');
+  const ALPHA = ['A','B','C','D','E','F'];
+
+  wrap.innerHTML = `
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <span class="fw-semibold">${subject?.name||''}</span>
+      <span class="text-muted ms-2 small">— ${subject?.test_title||''}</span>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <span class="badge bg-secondary-subtle text-secondary">${questions.length} questions</span>
+      <button class="btn btn-success btn-sm" onclick="openAddQuestionModal()">
+        <i class="bi bi-plus-lg me-1"></i>Add Question
+      </button>
+    </div>
+  </div>
+  ${!questions.length ? `
+    <div class="text-center py-4 text-muted bg-light rounded-3">
+      <i class="bi bi-question-circle fs-2"></i>
+      <p class="mt-2">No questions yet. Click "Add Question" to start.</p>
+    </div>` : `
+  <div class="accordion" id="questionsAccordion">
+    ${questions.map((q, qi) => `
+    <div class="accordion-item border mb-2 rounded-3 overflow-hidden">
+      <div class="accordion-header">
+        <button class="accordion-button collapsed py-2 px-3" type="button"
+                data-bs-toggle="collapse" data-bs-target="#qcollapse-${qi}">
+          <div class="d-flex align-items-start gap-2 w-100 pe-3">
+            <span class="badge bg-primary-subtle text-primary fw-bold flex-shrink-0">Q${qi+1}</span>
+            <span class="small text-truncate">${q.text}</span>
+            <span class="badge bg-success-subtle text-success ms-auto flex-shrink-0">+${q.marks}</span>
+          </div>
+        </button>
+      </div>
+      <div id="qcollapse-${qi}" class="accordion-collapse collapse" data-bs-parent="#questionsAccordion">
+        <div class="accordion-body py-2 px-3">
+          <div class="d-flex flex-column gap-1 mb-2">
+            ${q.options.map((o, oi) => `
+              <div class="d-flex align-items-center gap-2 p-2 rounded-2 ${o.id==q.correct_option_id?'bg-success-subtle':'bg-light'}">
+                <span class="badge ${o.id==q.correct_option_id?'bg-success':'bg-secondary'}">${ALPHA[oi]}</span>
+                <span class="small flex-grow-1">${o.text}</span>
+                ${o.id==q.correct_option_id?'<i class="bi bi-check-circle-fill text-success"></i>':''}
+              </div>`).join('')}
+          </div>
+          ${q.explanation ? `<div class="alert alert-info py-1 px-2 small mb-2"><strong>Explanation:</strong> ${q.explanation}</div>`:''}
+          <div class="text-end">
+            <button class="btn btn-sm btn-outline-danger" onclick="deleteQuestion(${q.id})">
+              <i class="bi bi-trash me-1"></i>Delete
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>`).join('')}
+  </div>`}`;
+}
+
+/* ── Add Question modal ──────────────────────────────────────────────────── */
+function openAddQuestionModal() {
+  if (!currentSubjId) return;
+  document.getElementById('qText').value        = '';
+  document.getElementById('qExplanation').value = '';
+  document.getElementById('qMarks').value       = '1';
+  document.getElementById('qNegMarks').value    = '0';
+  document.getElementById('addQAlert').classList.add('d-none');
+  document.getElementById('optionsInputArea').innerHTML = '';
+  optRowCount = 0; correctOptIdx = 0;
+  for (let i = 0; i < 4; i++) addOptionRow();
+  markCorrectRow(0);
+  new bootstrap.Modal(document.getElementById('addQuestionModal')).show();
+}
+
+function addOptionRow() {
+  const area  = document.getElementById('optionsInputArea');
+  const idx   = optRowCount++;
+  const ALPHA = ['A','B','C','D','E','F'];
+  const row   = document.createElement('div');
+  row.className = 'opt-row'; row.id = 'optrow-' + idx;
+  row.innerHTML = `
+    <span class="badge bg-secondary" style="width:24px">${ALPHA[idx]}</span>
+    <input type="text" class="form-control form-control-sm flex-grow-1"
+           id="opt-text-${idx}" placeholder="Option ${ALPHA[idx]}…">
+    <div class="correct-toggle" id="ctoggle-${idx}" onclick="markCorrectRow(${idx})" title="Mark as correct">✓</div>
+    ${idx>=2?`<button type="button" class="btn btn-sm btn-outline-danger px-2" onclick="removeOptRow(${idx})">✕</button>`:''}`;
+  area.appendChild(row);
+}
+
+function markCorrectRow(idx) {
+  correctOptIdx = idx;
+  document.querySelectorAll('.correct-toggle').forEach((el, i) => {
+    el.classList.toggle('marked', i === idx);
+  });
+}
+
+function removeOptRow(idx) {
+  document.getElementById('optrow-' + idx)?.remove();
+}
+
+async function doAddQuestion() {
+  const text    = document.getElementById('qText').value.trim();
+  const explain = document.getElementById('qExplanation').value.trim();
+  const marks   = parseInt(document.getElementById('qMarks').value)||1;
+  const neg     = parseFloat(document.getElementById('qNegMarks').value)||0;
+  const alertEl = document.getElementById('addQAlert');
+  alertEl.classList.add('d-none');
+
+  if (!text) { alertEl.textContent='Question text is required'; alertEl.classList.remove('d-none'); return; }
+
+  const options = [];
+  document.querySelectorAll('[id^="opt-text-"]').forEach((inp, i) => {
+    const t = inp.value.trim();
+    if (t) options.push({ text:t, is_correct: i===correctOptIdx });
+  });
+  if (options.length < 2) { alertEl.textContent='At least 2 options required'; alertEl.classList.remove('d-none'); return; }
+  if (!options.some(o=>o.is_correct)) { alertEl.textContent='Mark one option as correct'; alertEl.classList.remove('d-none'); return; }
+
+  const r = await csrfFetch('/api/cadmin/subjects/'+currentSubjId+'/questions/', {
+    method:'POST',
+    body: JSON.stringify({ text, explanation:explain, marks, negative_marks:neg, options })
+  });
+  const d = await r.json();
+  if (d.success) {
+    bootstrap.Modal.getInstance(document.getElementById('addQuestionModal')).hide();
+    await loadQuestionsTable(); await loadStats();
+    showToast('Question added!', 'success');
+  } else {
+    alertEl.textContent = d.error||'Failed'; alertEl.classList.remove('d-none');
+  }
+}
+
+async function deleteQuestion(id) {
+  if (!confirm('Delete this question?')) return;
+  await csrfFetch('/api/cadmin/questions/'+id+'/', { method:'DELETE' });
+  await loadQuestionsTable(); await loadStats();
+  showToast('Question deleted.', 'danger');
+}
+
+initAdmin();
+</script>
+{% endblock %}

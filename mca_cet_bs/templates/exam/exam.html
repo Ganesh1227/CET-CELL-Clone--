@@ -1,0 +1,631 @@
+{% extends 'exam/base.html' %}
+{% block title %}MCA CET — {{ test_title }}{% endblock %}
+
+{% block extra_head %}
+<style>
+/* ── Exam layout ───────────────────────────────────────────────────────── */
+body { background: #f8f9fa; }
+.exam-topbar {
+  background: #0d1b2a; color: #fff;
+  border-bottom: 3px solid #1a73e8;
+  position: sticky; top: 56px; z-index: 100;
+}
+.exam-main { min-height: calc(100vh - 170px); }
+
+/* ── Timer ─────────────────────────────────────────────────────────────── */
+#timerDisplay {
+  font-family: 'Poppins', monospace;
+  font-size: 1.6rem; font-weight: 700;
+  letter-spacing: .05em;
+  min-width: 100px; text-align: center;
+}
+#timerDisplay.danger { color: #ea4335 !important; animation: blink 1s infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+/* ── Subject tabs ──────────────────────────────────────────────────────── */
+.subj-tab {
+  border: 2px solid #dee2e6; border-radius: 8px;
+  padding: .4rem .9rem; font-weight: 600; font-size: .8rem;
+  cursor: pointer; background: #fff; transition: all .2s; white-space: nowrap;
+}
+.subj-tab.active { background: #1a73e8; color: #fff; border-color: #1a73e8; }
+.subj-tab:hover:not(.active) { border-color: #1a73e8; color: #1a73e8; }
+
+/* ── MCQ Options ───────────────────────────────────────────────────────── */
+.option-card {
+  border: 2px solid #dee2e6; border-radius: 12px;
+  padding: .9rem 1.1rem; cursor: pointer; transition: all .2s;
+  display: flex; align-items: center; gap: .9rem;
+  background: #fff;
+}
+.option-card:hover { border-color: #1a73e8; background: #eff6ff; }
+.option-card.selected { border-color: #1a73e8; background: #dbeafe; }
+.option-letter {
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 2px solid #ced4da; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: .8rem;
+}
+.option-card.selected .option-letter { background: #1a73e8; border-color: #1a73e8; color: #fff; }
+
+/* ── Q-navigator grid ──────────────────────────────────────────────────── */
+.qnum {
+  width: 34px; height: 34px; border-radius: 8px; border: 2px solid #ced4da;
+  font-size: .75rem; font-weight: 700; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .15s;
+}
+.qnum.not-visited { background: #fff; color: #6c757d; border-color: #ced4da; }
+.qnum.answered    { background: #d1fae5; color: #065f46; border-color: #10b981; }
+.qnum.skipped     { background: #fee2e2; color: #991b1b; border-color: #ef4444; }
+.qnum.review      { background: #fef3c7; color: #92400e; border-color: #f59e0b; }
+.qnum.current     { box-shadow: 0 0 0 3px rgba(26,115,232,.4); }
+
+/* ── Sidebar ───────────────────────────────────────────────────────────── */
+.sidebar-panel {
+  border-left: 1px solid #dee2e6;
+  height: calc(100vh - 170px);
+  overflow-y: auto;
+  position: sticky;
+  top: 112px;
+}
+
+/* ── Progress bar ──────────────────────────────────────────────────────── */
+.progress-thin { height: 6px; border-radius: 3px; }
+
+/* ── Result modal styling ───────────────────────────────────────────────── */
+.result-stat-card { border-radius: 12px; padding: 1rem; text-align: center; }
+.result-stat-card .big { font-size: 2rem; font-weight: 700; }
+.score-circle {
+  width: 140px; height: 140px;
+  border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-family: 'Poppins', sans-serif;
+  margin: 0 auto;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- ── Exam Top Bar ──────────────────────────────────────────────────────── -->
+<div class="exam-topbar px-3 py-2">
+  <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+
+    <div class="d-flex align-items-center gap-2">
+      <a href="/" class="btn btn-sm btn-outline-secondary text-white border-secondary" title="Exit">
+        <i class="bi bi-x-lg"></i>
+      </a>
+      <div>
+        <div class="small text-white-50">MCA CET Mock Test</div>
+        <div class="fw-bold text-white lh-sm" id="topbarTitle">{{ test_title }}</div>
+      </div>
+    </div>
+
+    <!-- Progress -->
+    <div class="d-none d-md-flex align-items-center gap-2 flex-grow-1 mx-4">
+      <span class="small text-white-50" id="progressLabel">0 / 100</span>
+      <div class="progress flex-grow-1 progress-thin bg-secondary">
+        <div class="progress-bar bg-success" id="progressBar" style="width:0%"></div>
+      </div>
+    </div>
+
+    <!-- Timer + Submit -->
+    <div class="d-flex align-items-center gap-2">
+      <div class="d-flex align-items-center gap-1 px-3 py-1 rounded-3 bg-white bg-opacity-10">
+        <i class="bi bi-clock text-warning"></i>
+        <span id="timerDisplay" class="text-white">90:00</span>
+      </div>
+      <button class="btn btn-warning fw-bold btn-sm px-3" onclick="confirmSubmit()">
+        <i class="bi bi-check2-circle me-1"></i>Submit
+      </button>
+      <button class="btn btn-sm btn-outline-light d-md-none" type="button"
+              data-bs-toggle="offcanvas" data-bs-target="#navigatorDrawer">
+        <i class="bi bi-layout-sidebar-reverse"></i>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Subject Tabs ─────────────────────────────────────────────────────── -->
+<div class="bg-white border-bottom px-3 py-2 d-flex gap-2 overflow-x-auto" id="subjectTabsBar"></div>
+
+<!-- ── Main Exam Layout ─────────────────────────────────────────────────── -->
+<div class="container-fluid px-0 exam-main">
+  <div class="row g-0 h-100">
+
+    <!-- ── Question Panel ──────────────────────────────────────────────── -->
+    <div class="col-lg-8 col-xl-9 p-4" id="questionPanel">
+      <div id="questionLoading" class="text-center py-5">
+        <div class="spinner-border text-primary"></div>
+        <p class="text-muted mt-2">Loading questions…</p>
+      </div>
+      <div id="questionContent" class="d-none">
+
+        <!-- Q header -->
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-primary rounded-pill px-3 py-2 fs-6" id="qLabel">Q 1</span>
+            <span class="badge bg-secondary-subtle text-secondary" id="qSubjectLabel">Subject</span>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-success-subtle text-success" id="qMarks">+1</span>
+            <button class="btn btn-sm btn-outline-warning" onclick="toggleReview()" id="reviewBtn" title="Mark for Review">
+              <i class="bi bi-bookmark me-1"></i>Review
+            </button>
+          </div>
+        </div>
+
+        <!-- Question text -->
+        <div class="card border-0 bg-white shadow-sm mb-4">
+          <div class="card-body p-4">
+            <p class="fs-5 fw-semibold mb-0 lh-lg" id="questionText">Loading…</p>
+          </div>
+        </div>
+
+        <!-- Options -->
+        <div class="d-flex flex-column gap-3" id="optionsContainer"></div>
+
+        <!-- Bottom nav -->
+        <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+          <button class="btn btn-outline-secondary px-4" onclick="goToPrev()" id="prevBtn">
+            <i class="bi bi-arrow-left me-1"></i>Previous
+          </button>
+          <button class="btn btn-outline-danger btn-sm" onclick="clearSelection()">
+            <i class="bi bi-x-circle me-1"></i>Clear
+          </button>
+          <button class="btn btn-primary px-4" onclick="goToNext()" id="nextBtn">
+            Next<i class="bi bi-arrow-right ms-1"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Desktop Sidebar ─────────────────────────────────────────────── -->
+    <div class="col-lg-4 col-xl-3 d-none d-lg-block">
+      <div class="sidebar-panel p-3 bg-white">
+        {% include 'exam/_navigator_content.html' %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Mobile Navigator Offcanvas ───────────────────────────────────────── -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="navigatorDrawer" style="width:300px">
+  <div class="offcanvas-header border-bottom">
+    <h6 class="offcanvas-title fw-bold">Question Navigator</h6>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+  </div>
+  <div class="offcanvas-body p-3">
+    {% include 'exam/_navigator_content.html' %}
+  </div>
+</div>
+
+<!-- ── Submit Confirm Modal ─────────────────────────────────────────────── -->
+<div class="modal fade" id="submitConfirmModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg rounded-4">
+      <div class="modal-header border-0">
+        <h5 class="modal-title fw-bold"><i class="bi bi-exclamation-triangle text-warning me-2"></i>Submit Test?</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted">Review your progress before submitting. You cannot change answers after submission.</p>
+        <div class="row g-2" id="submitSummary"></div>
+      </div>
+      <div class="modal-footer border-0">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Continue Test</button>
+        <button type="button" class="btn btn-warning fw-bold px-4" onclick="doFinalSubmit(false)">
+          <i class="bi bi-check2-circle me-1"></i>Submit Now
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Result Modal ──────────────────────────────────────────────────────── -->
+<div class="modal fade" id="resultModal" tabindex="-1" data-bs-backdrop="static">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content border-0 shadow-lg rounded-4">
+      <div class="modal-body p-4" id="resultModalBody">
+        <div class="text-center py-4">
+          <div class="spinner-border text-primary"></div>
+          <p class="mt-2 text-muted">Calculating your score…</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/* ═══════════════════════════════════════════════════════════════════════════
+   MCA CET Exam Engine — Bootstrap 5 edition
+   All data served from Django/SQLite via /api/ endpoints (no external API).
+═══════════════════════════════════════════════════════════════════════════ */
+
+const TEST_ID = {{ test_id }};
+
+/* ── State ───────────────────────────────────────────────────────────────── */
+let allQuestions        = [];
+let questionsBySubject  = [];
+let currentIndex        = 0;
+let responses           = {};   // { "qId": "optId" }
+let reviewLater         = [];   // [qId, ...]
+let visitedSet          = new Set();
+let resultId            = null;
+let timeRemaining       = 5400;
+let timerHandle         = null;
+let autoSaveHandle      = null;
+
+/* ── Bootstrap modals ────────────────────────────────────────────────────── */
+let _submitModal  = null;
+let _resultModal  = null;
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════════════════════════════════ */
+async function init() {
+  // Auth guard
+  const meR = await fetch('/auth/me/');
+  const me  = await meR.json();
+  if (!me.authenticated) { window.location.href = '/'; return; }
+
+  // Start attempt
+  const sR = await csrfFetch('/api/tests/' + TEST_ID + '/start/', { method: 'POST' });
+  const sD = await sR.json();
+  if (!sD.result_id) { alert('Could not start the test. Please try again.'); return; }
+  resultId      = sD.result_id;
+  timeRemaining = sD.time_remaining;
+
+  // Load questions from DB (via Django view → SQLite)
+  const qR = await fetch('/api/tests/' + TEST_ID + '/questions/');
+  const qD = await qR.json();
+  allQuestions       = qD.all_questions || [];
+  questionsBySubject = qD.questions_by_subject || [];
+
+  // Restore saved state
+  if (qD.saved_responses) responses  = qD.saved_responses;
+  if (qD.review_later)    reviewLater = qD.review_later.map(String);
+
+  buildSubjectTabs();
+  buildNavigator();
+  renderQuestion(0);
+  startTimer();
+
+  // Auto-save every 30 s
+  autoSaveHandle = setInterval(saveProgress, 30000);
+
+  // Init modals
+  _submitModal = new bootstrap.Modal(document.getElementById('submitConfirmModal'));
+  _resultModal = new bootstrap.Modal(document.getElementById('resultModal'));
+
+  document.getElementById('questionLoading').classList.add('d-none');
+  document.getElementById('questionContent').classList.remove('d-none');
+
+  // Prevent accidental navigation
+  window.addEventListener('beforeunload', e => {
+    saveProgress();
+    e.preventDefault();
+    e.returnValue = 'Your test is in progress. Are you sure you want to leave?';
+  });
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') goToNext();
+    if (e.key === 'ArrowLeft')  goToPrev();
+    if (['1','2','3','4'].includes(e.key)) {
+      const q = allQuestions[currentIndex];
+      if (q && q.options[+e.key - 1]) selectOption(String(q.id), q.options[+e.key - 1].id);
+    }
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   TIMER
+═══════════════════════════════════════════════════════════════════════════ */
+function startTimer() {
+  renderTimer();
+  timerHandle = setInterval(() => {
+    timeRemaining--;
+    renderTimer();
+    if (timeRemaining <= 0) { clearInterval(timerHandle); doFinalSubmit(true); }
+  }, 1000);
+}
+
+function renderTimer() {
+  const m  = Math.floor(timeRemaining / 60);
+  const s  = timeRemaining % 60;
+  const el = document.getElementById('timerDisplay');
+  el.textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+  el.classList.toggle('danger', timeRemaining <= 300);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   SUBJECT TABS
+═══════════════════════════════════════════════════════════════════════════ */
+function buildSubjectTabs() {
+  const bar = document.getElementById('subjectTabsBar');
+  bar.innerHTML = questionsBySubject.map((s, i) =>
+    `<button class="subj-tab ${i===0?'active':''}" id="stab-${i}" onclick="scrollToSubject(${i})">
+       ${s.subject_name} <span class="text-muted">(${s.questions.length})</span>
+     </button>`
+  ).join('');
+}
+
+function scrollToSubject(si) {
+  const subj = questionsBySubject[si];
+  if (!subj || !subj.questions.length) return;
+  const idx = allQuestions.findIndex(q => q.id === subj.questions[0].id);
+  if (idx !== -1) renderQuestion(idx);
+}
+
+function updateSubjectTabs(qId) {
+  const si = questionsBySubject.findIndex(s => s.questions.some(q => q.id === qId));
+  document.querySelectorAll('.subj-tab').forEach((b, i) => b.classList.toggle('active', i === si));
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   NAVIGATOR GRID
+═══════════════════════════════════════════════════════════════════════════ */
+function buildNavigator() {
+  const grids = document.querySelectorAll('.qnum-grid');
+  grids.forEach(grid => {
+    grid.innerHTML = allQuestions.map((q, i) =>
+      `<div class="qnum not-visited" id="qnum-${i}" onclick="renderQuestion(${i})" title="Q${i+1}">${i+1}</div>`
+    ).join('');
+  });
+}
+
+function getQStatus(qId) {
+  const sId = String(qId);
+  if (reviewLater.includes(sId)) return 'review';
+  if (responses[sId] !== undefined) return 'answered';
+  if (visitedSet.has(sId)) return 'skipped';
+  return 'not-visited';
+}
+
+function refreshNavigator() {
+  allQuestions.forEach((q, i) => {
+    const status = getQStatus(q.id);
+    document.querySelectorAll(`#qnum-${i}`).forEach(el => {
+      el.className = `qnum ${status} ${i === currentIndex ? 'current' : ''}`;
+    });
+  });
+  updateStats();
+  updateProgress();
+}
+
+function updateStats() {
+  const answered = Object.keys(responses).length;
+  const review   = reviewLater.length;
+  const visited  = visitedSet.size;
+  const skipped  = visited - answered;
+
+  document.querySelectorAll('.stat-answered').forEach(e => e.textContent = answered);
+  document.querySelectorAll('.stat-skipped').forEach(e  => e.textContent = Math.max(0, skipped));
+  document.querySelectorAll('.stat-review').forEach(e   => e.textContent = review);
+  document.querySelectorAll('.stat-total').forEach(e    => e.textContent = allQuestions.length);
+}
+
+function updateProgress() {
+  const answered = Object.keys(responses).length;
+  const pct      = Math.round((answered / allQuestions.length) * 100);
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = answered + ' / ' + allQuestions.length;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   RENDER QUESTION
+═══════════════════════════════════════════════════════════════════════════ */
+const ALPHA = ['A','B','C','D','E'];
+
+function renderQuestion(idx) {
+  if (idx < 0 || idx >= allQuestions.length) return;
+  currentIndex = idx;
+  const q   = allQuestions[idx];
+  const qId = String(q.id);
+  visitedSet.add(qId);
+
+  // Header
+  document.getElementById('qLabel').textContent       = `Q ${idx + 1} of ${allQuestions.length}`;
+  document.getElementById('qSubjectLabel').textContent = q.subject_name;
+  document.getElementById('qMarks').textContent        = `+${q.marks} mark`;
+  document.getElementById('questionText').textContent  = q.text;
+
+  // Review button state
+  document.getElementById('reviewBtn').classList.toggle('active', reviewLater.includes(qId));
+  document.getElementById('reviewBtn').classList.toggle('btn-warning',  reviewLater.includes(qId));
+  document.getElementById('reviewBtn').classList.toggle('btn-outline-warning', !reviewLater.includes(qId));
+
+  // Options
+  const container = document.getElementById('optionsContainer');
+  container.innerHTML = q.options.map((opt, i) => `
+    <div class="option-card ${responses[qId] == opt.id ? 'selected' : ''}"
+         id="opt-${opt.id}" onclick="selectOption('${qId}', ${opt.id})">
+      <div class="option-letter">${ALPHA[i]}</div>
+      <div class="flex-grow-1">${opt.text}</div>
+    </div>`
+  ).join('');
+
+  // Nav buttons
+  document.getElementById('prevBtn').disabled = idx === 0;
+  document.getElementById('nextBtn').disabled = idx === allQuestions.length - 1;
+  document.getElementById('nextBtn').innerHTML = idx === allQuestions.length - 1
+    ? '<i class="bi bi-check me-1"></i>Last' : 'Next<i class="bi bi-arrow-right ms-1"></i>';
+
+  updateSubjectTabs(q.id);
+  refreshNavigator();
+}
+
+function selectOption(qId, optId) {
+  responses[String(qId)] = optId;
+  document.querySelectorAll('.option-card').forEach(c => c.classList.remove('selected'));
+  const el = document.getElementById('opt-' + optId);
+  if (el) { el.classList.add('selected'); el.querySelector('.option-letter').classList.add('text-white'); }
+  refreshNavigator();
+}
+
+function clearSelection() {
+  const q = allQuestions[currentIndex];
+  if (!q) return;
+  delete responses[String(q.id)];
+  document.querySelectorAll('.option-card').forEach(c => c.classList.remove('selected'));
+  refreshNavigator();
+}
+
+function toggleReview() {
+  const qId = String(allQuestions[currentIndex].id);
+  if (reviewLater.includes(qId)) reviewLater = reviewLater.filter(x => x !== qId);
+  else reviewLater.push(qId);
+  const btn = document.getElementById('reviewBtn');
+  btn.classList.toggle('active');
+  btn.classList.toggle('btn-warning', reviewLater.includes(qId));
+  btn.classList.toggle('btn-outline-warning', !reviewLater.includes(qId));
+  refreshNavigator();
+}
+
+function goToNext() { renderQuestion(currentIndex + 1); }
+function goToPrev() { renderQuestion(currentIndex - 1); }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   SAVE PROGRESS (auto-save)
+═══════════════════════════════════════════════════════════════════════════ */
+async function saveProgress() {
+  if (!resultId) return;
+  try {
+    await csrfFetch('/api/results/' + resultId + '/progress/', {
+      method: 'POST',
+      body: JSON.stringify({ responses, review_later: reviewLater }),
+    });
+  } catch(e) { console.warn('Auto-save failed:', e); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   SUBMIT
+═══════════════════════════════════════════════════════════════════════════ */
+function confirmSubmit() {
+  const answered = Object.keys(responses).length;
+  const skipped  = allQuestions.length - answered;
+  const review   = reviewLater.length;
+
+  document.getElementById('submitSummary').innerHTML = `
+    <div class="col-6 col-sm-3">
+      <div class="result-stat-card bg-primary-subtle">
+        <div class="big text-primary">${allQuestions.length}</div><div class="small text-muted">Total</div>
+      </div>
+    </div>
+    <div class="col-6 col-sm-3">
+      <div class="result-stat-card bg-success-subtle">
+        <div class="big text-success">${answered}</div><div class="small text-muted">Answered</div>
+      </div>
+    </div>
+    <div class="col-6 col-sm-3">
+      <div class="result-stat-card bg-danger-subtle">
+        <div class="big text-danger">${skipped}</div><div class="small text-muted">Skipped</div>
+      </div>
+    </div>
+    <div class="col-6 col-sm-3">
+      <div class="result-stat-card bg-warning-subtle">
+        <div class="big text-warning">${review}</div><div class="small text-muted">Review</div>
+      </div>
+    </div>`;
+  _submitModal.show();
+}
+
+async function doFinalSubmit(timedOut = false) {
+  clearInterval(timerHandle);
+  clearInterval(autoSaveHandle);
+  _submitModal.hide();
+  _resultModal.show();
+
+  const r = await csrfFetch('/api/results/' + resultId + '/submit/', {
+    method: 'POST',
+    body: JSON.stringify({ responses, review_later: reviewLater, timed_out: timedOut }),
+  });
+  const d = await r.json();
+  if (d.success) renderResult(d.result);
+  else document.getElementById('resultModalBody').innerHTML =
+    `<div class="alert alert-danger">Submission failed: ${d.error || 'Unknown error'}</div>`;
+}
+
+function renderResult(res) {
+  const pct    = res.percentage;
+  const grade  = res.grade;
+  const gradeColors = { A:'success', B:'primary', C:'info', D:'warning', F:'danger' };
+  const gc     = gradeColors[grade] || 'secondary';
+
+  const subjRows = (res.subject_breakdown || []).map(s => `
+    <tr>
+      <td>${s.subject_name}</td>
+      <td class="text-center">${s.total}</td>
+      <td class="text-center text-success fw-semibold">${s.correct}</td>
+      <td class="text-center text-danger">${s.skipped}</td>
+      <td class="text-center text-muted">${s.total - s.attempted}</td>
+    </tr>`).join('');
+
+  document.getElementById('resultModalBody').innerHTML = `
+    <div class="text-center mb-4">
+      <div class="score-circle bg-${gc}-subtle border border-${gc} border-3 mb-3" style="border-width:4px!important">
+        <div class="fs-2 fw-bold text-${gc}">${pct}%</div>
+        <div class="badge bg-${gc} mt-1">Grade ${grade}</div>
+      </div>
+      <h4 class="fw-bold">${res.status === 'TIMED_OUT' ? '⏰ Time Up!' : '✅ Test Submitted!'}</h4>
+      <p class="text-muted">${res.test_title}</p>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-3">
+        <div class="result-stat-card bg-primary-subtle">
+          <div class="big text-primary">${res.score}/${res.max_score}</div>
+          <div class="small text-muted">Marks</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="result-stat-card bg-success-subtle">
+          <div class="big text-success">${res.correct_answers}</div>
+          <div class="small text-muted">Correct</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="result-stat-card bg-danger-subtle">
+          <div class="big text-danger">${res.wrong_answers}</div>
+          <div class="small text-muted">Wrong</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="result-stat-card bg-secondary-subtle">
+          <div class="big text-secondary">${res.skipped_questions}</div>
+          <div class="small text-muted">Skipped</div>
+        </div>
+      </div>
+    </div>
+
+    ${subjRows ? `
+    <div class="table-responsive mb-4">
+      <table class="table table-sm table-bordered text-center align-middle">
+        <thead class="table-dark">
+          <tr><th class="text-start">Subject</th><th>Total</th><th>Correct</th><th>Skipped</th><th>Unattempted</th></tr>
+        </thead>
+        <tbody>${subjRows}</tbody>
+      </table>
+    </div>` : ''}
+
+    <div class="text-muted small text-center mb-3">
+      ⏱ Time taken: <strong>${res.time_taken}</strong>
+      &nbsp;|&nbsp; Submitted: <strong>${res.submitted_at || '—'}</strong>
+    </div>
+
+    <div class="d-flex gap-3 justify-content-center">
+      <a href="/" class="btn btn-outline-secondary px-4">
+        <i class="bi bi-house me-1"></i>Back to Tests
+      </a>
+      <a href="/profile/" class="btn btn-primary px-4">
+        <i class="bi bi-person-circle me-1"></i>View Profile
+      </a>
+    </div>`;
+}
+
+init();
+</script>
+{% endblock %}
